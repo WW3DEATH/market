@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MarketSpot - Buy & Sell Anything</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-storage-compat.js"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{brand:{50:'#ECFDF5',100:'#D1FAE5',400:'#34D399',500:'#0A6847',600:'#064E34',700:'#053F2B',800:'#0D8A5C'},gold:{400:'#FBBF24',500:'#F4A423',600:'#D4891A'}}}}}
+</script>
+<style>
+:root{--primary:#0A6847;--primary-dark:#064E34;--primary-light:#0D8A5C;--accent:#F4A423;--bg:#F7F5F0;--card:#FFFFFF;--text:#0F172A;--text-muted:#64748B;--border:#E2DFD8}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+h1,h2,h3,h4,h5,h6{font-family:'Outfit',sans-serif}
+.view{display:none;opacity:0;transform:translateY(12px)}.view.active{display:block;animation:viewIn .5s cubic-bezier(.22,1,.36,1) forwards}
+@keyframes viewIn{to{opacity:1;transform:translateY(0)}}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#CBD5E1;border-radius:10px}
+
+.btn-primary{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:#fff;padding:11px 26px;border-radius:10px;font-weight:600;border:none;cursor:pointer;transition:all .25s;font-family:'DM Sans',sans-serif;font-size:14px;box-shadow:0 2px 8px rgba(10,104,71,.2);position:relative;overflow:hidden}
+.btn-primary::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.15),transparent);opacity:0;transition:opacity .25s}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(10,104,71,.3)}.btn-primary:hover::before{opacity:1}.btn-primary:active{transform:translateY(0)}
+.btn-accent{background:linear-gradient(135deg,var(--accent),#E8941C);color:#fff;padding:11px 26px;border-radius:10px;font-weight:600;border:none;cursor:pointer;transition:all .25s;font-family:'DM Sans',sans-serif;font-size:14px;box-shadow:0 2px 8px rgba(244,164,35,.25)}.btn-accent:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(244,164,35,.35)}
+.btn-outline{background:transparent;color:var(--primary);padding:10px 24px;border-radius:10px;font-weight:600;border:2px solid rgba(10,104,71,.25);cursor:pointer;transition:all .25s;font-family:'DM Sans',sans-serif;font-size:14px}.btn-outline:hover{background:var(--primary);color:#fff;border-color:var(--primary);transform:translateY(-2px)}
+.btn-danger{background:linear-gradient(135deg,#DC2626,#EF4444);color:#fff;padding:11px 26px;border-radius:10px;font-weight:600;border:none;cursor:pointer;transition:all .25s;font-family:'DM Sans',sans-serif;font-size:14px;box-shadow:0 2px 8px rgba(220,38,38,.2)}.btn-danger:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(220,38,38,.3)}
+.btn-ghost{background:transparent;color:var(--text-muted);padding:8px 16px;border-radius:8px;font-weight:500;border:none;cursor:pointer;transition:all .2s;font-family:'DM Sans',sans-serif;font-size:13px}.btn-ghost:hover{background:rgba(0,0,0,.05);color:var(--text)}
+
+.input-field{width:100%;padding:12px 16px;border:2px solid var(--border);border-radius:10px;font-size:14px;font-family:'DM Sans',sans-serif;transition:all .25s;background:var(--card);color:var(--text)}.input-field:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 4px rgba(10,104,71,.08)}.input-field::placeholder{color:#A0AEC0}
+select.input-field{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2364748B' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+textarea.input-field{resize:vertical;min-height:110px}
+
+.card{background:var(--card);border-radius:16px;border:1px solid var(--border);overflow:hidden;transition:all .35s cubic-bezier(.22,1,.36,1)}.card:hover{box-shadow:0 12px 40px rgba(0,0,0,.06)}
+.card-flat{background:var(--card);border-radius:16px;border:1px solid var(--border);padding:24px;transition:all .35s cubic-bezier(.22,1,.36,1)}.card-flat:hover{box-shadow:0 12px 40px rgba(0,0,0,.06)}
+
+.badge{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:8px;font-size:11px;font-weight:700;letter-spacing:.3px}
+.badge-pending{background:#FEF3C7;color:#92400E}.badge-active{background:#D1FAE5;color:#065F46}.badge-rejected{background:#FEE2E2;color:#991B1B}
+.badge-premium{background:linear-gradient(135deg,var(--accent),#E8941C);color:#fff}.badge-standard{background:var(--primary-light);color:#fff}
+.badge-top{background:linear-gradient(135deg,var(--accent),#D97706);color:#fff;animation:shimmerBadge 2s infinite}
+@keyframes shimmerBadge{0%,100%{box-shadow:0 0 0 0 rgba(244,164,35,.3)}50%{box-shadow:0 0 12px 2px rgba(244,164,35,.2)}}
+
+.hero-section{position:relative;min-height:480px;background:linear-gradient(135deg,#042F1F 0%,var(--primary-dark) 30%,var(--primary) 60%,var(--primary-light) 100%);overflow:hidden}
+.hero-section::before{content:'';position:absolute;top:-200px;right:-150px;width:600px;height:600px;background:radial-gradient(circle,rgba(244,164,35,.12) 0%,transparent 70%);border-radius:50%;animation:float1 8s ease-in-out infinite}
+.hero-section::after{content:'';position:absolute;bottom:-180px;left:-100px;width:500px;height:500px;background:radial-gradient(circle,rgba(255,255,255,.04) 0%,transparent 70%);border-radius:50%;animation:float2 10s ease-in-out infinite}
+@keyframes float1{0%,100%{transform:translate(0,0)}50%{transform:translate(-30px,20px)}}@keyframes float2{0%,100%{transform:translate(0,0)}50%{transform:translate(20px,-30px)}}
+.dot-pattern{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.06) 1px,transparent 1px);background-size:24px 24px;pointer-events:none}
+
+.category-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px 20px;text-align:center;cursor:pointer;transition:all .35s cubic-bezier(.22,1,.36,1);position:relative;overflow:hidden}
+.category-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--primary),var(--primary-light));transform:scaleX(0);transition:transform .35s;transform-origin:left}
+.category-card:hover{border-color:var(--primary);box-shadow:0 8px 30px rgba(10,104,71,.1);transform:translateY(-4px)}.category-card:hover::before{transform:scaleX(1)}
+.category-card .cat-icon{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:22px;transition:all .35s}.category-card:hover .cat-icon{transform:scale(1.1)}
+
+.ad-card{cursor:pointer;position:relative}.ad-card .ad-img{width:100%;height:210px;object-fit:cover;transition:transform .5s cubic-bezier(.22,1,.36,1)}.ad-card:hover .ad-img{transform:scale(1.05)}
+.ad-card .ad-img-wrap{overflow:hidden;position:relative}.ad-card .ad-body{padding:16px 18px 18px}
+.ad-card .ad-price{color:var(--primary);font-weight:800;font-size:18px;font-family:'Outfit',sans-serif;letter-spacing:-.3px}
+.ad-card .ad-title{font-weight:600;font-size:14px;margin:6px 0 8px;color:var(--text);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+.ad-card .ad-meta{font-size:12px;color:var(--text-muted);display:flex;align-items:center;gap:10px}
+.top-ad{border:2px solid var(--accent);position:relative}.top-ad::after{content:'TOP';position:absolute;top:12px;right:12px;background:linear-gradient(135deg,var(--accent),#D97706);color:#fff;padding:4px 10px;border-radius:6px;font-size:9px;font-weight:900;letter-spacing:1.5px;z-index:2;box-shadow:0 2px 8px rgba(244,164,35,.4)}
+
+.search-bar{display:flex;background:rgba(255,255,255,.95);backdrop-filter:blur(20px);border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.3);max-width:620px;margin:0 auto;box-shadow:0 8px 40px rgba(0,0,0,.15)}
+.search-bar input{flex:1;border:none;padding:16px 22px;font-size:15px;outline:none;background:transparent;font-family:'DM Sans'}
+.search-bar button{background:linear-gradient(135deg,var(--accent),#E8941C);color:#fff;border:none;padding:16px 28px;cursor:pointer;font-weight:700;font-family:'DM Sans';font-size:15px;display:flex;align-items:center;gap:8px}.search-bar button:hover{filter:brightness(1.1)}
+
+.file-upload-area{border:2px dashed var(--border);border-radius:14px;padding:36px;text-align:center;cursor:pointer;transition:all .3s;background:rgba(10,104,71,.01)}.file-upload-area:hover{border-color:var(--primary);background:rgba(10,104,71,.04)}
+
+.admin-sidebar{width:260px;min-height:100vh;background:linear-gradient(180deg,#042F1F,var(--primary-dark),#053F2B);color:#fff;padding:28px 0;position:sticky;top:0;height:100vh;overflow-y:auto}
+.admin-sidebar .sidebar-logo{padding:0 24px 28px;border-bottom:1px solid rgba(255,255,255,.08);margin-bottom:12px}
+.admin-sidebar a{display:flex;align-items:center;gap:14px;padding:12px 24px;color:rgba(255,255,255,.55);text-decoration:none;font-weight:500;font-size:14px;transition:all .25s;position:relative}
+.admin-sidebar a i{width:18px;text-align:center;font-size:15px}.admin-sidebar a:hover{color:rgba(255,255,255,.9);background:rgba(255,255,255,.06)}
+.admin-sidebar a.active{color:#fff;background:rgba(255,255,255,.1)}.admin-sidebar a.active::before{content:'';position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)}
+
+.toast-container{position:fixed;top:24px;right:24px;z-index:10000;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.toast{padding:14px 22px;border-radius:12px;color:#fff;font-weight:600;font-size:13px;box-shadow:0 12px 40px rgba(0,0,0,.2);animation:toastIn .4s cubic-bezier(.22,1,.36,1);max-width:380px;pointer-events:auto;display:flex;align-items:center;gap:10px}
+.toast-success{background:linear-gradient(135deg,#059669,#10B981)}.toast-error{background:linear-gradient(135deg,#DC2626,#EF4444)}.toast-info{background:linear-gradient(135deg,var(--primary),var(--primary-light))}
+@keyframes toastIn{from{transform:translateX(120%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+.gallery-main{width:100%;height:420px;object-fit:contain;background:#F8F7F4;border-radius:14px;border:1px solid var(--border)}
+.gallery-thumb{width:72px;height:72px;object-fit:cover;border-radius:10px;cursor:pointer;border:3px solid transparent;transition:all .25s}.gallery-thumb.active,.gallery-thumb:hover{border-color:var(--primary);transform:scale(1.05)}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(10,16,30,.55);backdrop-filter:blur(4px);z-index:9000;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-content{background:var(--card);border-radius:20px;max-width:500px;width:100%;max-height:90vh;overflow-y:auto;padding:32px;animation:modalSlideIn .35s cubic-bezier(.22,1,.36,1);box-shadow:0 25px 80px rgba(0,0,0,.15)}
+@keyframes modalSlideIn{from{opacity:0;transform:translateY(20px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+.main-nav{background:rgba(255,255,255,.85);backdrop-filter:blur(20px);border-bottom:1px solid rgba(0,0,0,.06);transition:all .3s}.main-nav.scrolled{box-shadow:0 4px 20px rgba(0,0,0,.06)}
+.nav-link{position:relative;color:var(--text-muted);font-weight:600;transition:color .25s;font-size:14px;padding:6px 0}.nav-link:hover,.nav-link.active{color:var(--primary)}
+.nav-link.active::after{content:'';position:absolute;bottom:-2px;left:0;right:0;height:2.5px;background:var(--primary);border-radius:2px}
+
+.img-preview{width:80px;height:80px;object-fit:cover;border-radius:10px;border:2px solid var(--border)}
+.section-title{font-family:'Outfit',sans-serif;font-weight:800;letter-spacing:-.5px}
+.stat-num{font-family:'Outfit',sans-serif;font-size:38px;font-weight:900;letter-spacing:-1px}
+
+.fb-status{position:fixed;bottom:20px;left:20px;z-index:9999;padding:8px 16px;border-radius:10px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 4px 20px rgba(0,0,0,.1)}
+.fb-status.ok{background:#D1FAE5;color:#065F46}.fb-status.err{background:#FEE2E2;color:#991B1B}.fb-status.loading{background:#FEF3C7;color:#92400E}
+
+@media(max-width:768px){.admin-sidebar{width:100%;min-height:auto;height:auto;position:relative}.gallery-main{height:260px}.ad-card .ad-img{height:170px}.hero-section{min-height:400px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+
+<!-- Firebase Status Indicator -->
+<div class="fb-status loading" id="fbStatus"><i class="fas fa-circle-notch fa-spin"></i><span>Connecting to Firebase...</span></div>
+
+<!-- Toast Container -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Navigation -->
+<nav id="mainNav" class="main-nav sticky top-0 z-50">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between h-16">
+    <a href="#home" class="flex items-center gap-2.5 group">
+      <div class="w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br from-brand-500 to-brand-700 shadow-md"><i class="fas fa-store text-white text-sm"></i></div>
+      <span class="font-extrabold text-xl tracking-tight" style="font-family:'Outfit'"><span class="text-brand-500">Market</span><span class="text-gold-500">Spot</span></span>
+    </a>
+    <div class="hidden md:flex items-center gap-7">
+      <a href="#home" class="nav-link" data-nav>Home</a>
+      <a href="#categories" class="nav-link" data-nav>Categories</a>
+      <a href="#post-ad" class="nav-link" data-nav>Post Ad</a>
+    </div>
+    <div class="flex items-center gap-3" id="navAuth"></div>
+    <button class="md:hidden w-10 h-10 rounded-xl flex items-center justify-center hover:bg-gray-100 transition" onclick="toggleMobileMenu()" aria-label="Menu"><i class="fas fa-bars text-lg"></i></button>
+  </div>
+  <div id="mobileMenu" class="hidden md:hidden border-t bg-white/95 backdrop-blur-lg px-4 pb-4">
+    <a href="#home" class="block py-3 text-sm font-semibold border-b border-gray-100" onclick="closeMobileMenu()">Home</a>
+    <a href="#categories" class="block py-3 text-sm font-semibold border-b border-gray-100" onclick="closeMobileMenu()">Categories</a>
+    <a href="#post-ad" class="block py-3 text-sm font-semibold border-b border-gray-100" onclick="closeMobileMenu()">Post Ad</a>
+    <div id="mobileAuth" class="pt-3"></div>
+  </div>
+</nav>
+
+<!-- HOME VIEW -->
+<section id="homeView" class="view active">
+  <div class="hero-section flex items-center justify-center px-4 py-16 md:py-24">
+    <div class="dot-pattern"></div>
+    <div class="max-w-4xl mx-auto text-center relative z-10">
+      <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-sm border border-white/10 mb-6 text-white/80 text-sm font-medium">
+        <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span> Sri Lanka's Trusted Marketplace
+      </div>
+      <h1 class="text-4xl sm:text-5xl md:text-7xl font-black text-white mb-5 leading-tight tracking-tight" style="font-family:'Outfit'">Buy & Sell<br><span class="bg-gradient-to-r from-gold-400 to-gold-500 bg-clip-text text-transparent">Anything</span></h1>
+      <p class="text-base md:text-lg text-white/65 mb-10 max-w-lg mx-auto leading-relaxed">Find the best deals on vehicles, electronics, property and more across Sri Lanka</p>
+      <div class="search-bar">
+        <input type="text" id="heroSearch" placeholder="What are you looking for?" onkeyup="if(event.key==='Enter')handleSearch()">
+        <button onclick="handleSearch()"><i class="fas fa-search"></i><span class="hidden sm:inline">Search</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-16">
+    <div class="flex items-end justify-between mb-10">
+      <div><p class="text-xs font-bold tracking-widest uppercase mb-2" style="color:var(--accent)">Explore</p><h2 class="text-2xl md:text-3xl section-title">Browse Categories</h2></div>
+      <a href="#categories" class="text-sm font-semibold flex items-center gap-1.5 hover:gap-2.5 transition-all" style="color:var(--primary)">View All <i class="fas fa-arrow-right text-xs"></i></a>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4" id="homeCategories"></div>
+  </div>
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 pb-20">
+    <div class="flex items-end justify-between mb-10">
+      <div><p class="text-xs font-bold tracking-widest uppercase mb-2" style="color:var(--accent)">Fresh Listings</p><h2 class="text-2xl md:text-3xl section-title">Recent Ads</h2></div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5" id="recentAds"></div>
+  </div>
+</section>
+
+<!-- CATEGORIES VIEW -->
+<section id="categoriesView" class="view">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+    <div class="mb-10"><p class="text-xs font-bold tracking-widest uppercase mb-2" style="color:var(--accent)">Discover</p><h2 class="text-3xl md:text-4xl section-title">All Categories</h2></div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-5" id="allCategories"></div>
+  </div>
+</section>
+
+<!-- CATEGORY ADS VIEW -->
+<section id="categoryAdsView" class="view">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+    <div class="flex items-center gap-4 mb-10">
+      <a href="#categories" class="w-10 h-10 rounded-xl border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition"><i class="fas fa-arrow-left text-sm"></i></a>
+      <div><p class="text-xs font-bold tracking-widest uppercase mb-1" style="color:var(--accent)">Category</p><h2 class="text-2xl md:text-3xl section-title" id="categoryTitle">Category</h2></div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5" id="categoryAdsList"></div>
+    <div id="noCategoryAds" class="hidden text-center py-24"><div class="w-20 h-20 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-5"><i class="fas fa-box-open text-3xl text-gray-300"></i></div><p class="text-lg font-semibold text-gray-400">No ads in this category yet</p></div>
+  </div>
+</section>
+
+<!-- AD DETAIL VIEW -->
+<section id="adDetailView" class="view">
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 py-10">
+    <a href="#categories" class="inline-flex items-center gap-2 text-sm font-semibold mb-8 hover:gap-3 transition-all" style="color:var(--primary)"><i class="fas fa-arrow-left"></i> Back</a>
+    <div id="adDetailContent"></div>
+  </div>
+</section>
+
+<!-- SEARCH VIEW -->
+<section id="searchView" class="view">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+    <h2 class="text-2xl md:text-3xl section-title mb-10" id="searchTitle">Search Results</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5" id="searchResults"></div>
+    <div id="noSearchResults" class="hidden text-center py-24"><div class="w-20 h-20 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-5"><i class="fas fa-search text-3xl text-gray-300"></i></div><p class="text-lg font-semibold text-gray-400">No results found</p></div>
+  </div>
+</section>
+
+<!-- LOGIN VIEW -->
+<section id="loginView" class="view">
+  <div class="min-h-[80vh] flex items-center justify-center px-4 py-16">
+    <div class="w-full max-w-md">
+      <div class="text-center mb-8">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center mx-auto mb-4 shadow-lg"><i class="fas fa-store text-white text-xl"></i></div>
+        <h2 class="text-3xl font-black tracking-tight" style="font-family:'Outfit'">Welcome back</h2>
+        <p class="text-sm mt-2" style="color:var(--text-muted)">Sign in to your MarketSpot account</p>
+      </div>
+      <div class="card-flat">
+        <div class="space-y-5">
+          <div><label class="block text-sm font-semibold mb-2">Email</label><div class="relative"><i class="fas fa-envelope absolute left-4 top-1/2 -translate-y-1/2 text-gray-300"></i><input type="email" id="loginEmail" class="input-field pl-11" placeholder="you@example.com"></div></div>
+          <div><label class="block text-sm font-semibold mb-2">Password</label><div class="relative"><i class="fas fa-lock absolute left-4 top-1/2 -translate-y-1/2 text-gray-300"></i><input type="password" id="loginPassword" class="input-field pl-11" placeholder="Enter your password"></div></div>
+          <button class="btn-primary w-full py-3 text-base" onclick="handleLogin()">Sign In</button>
+          <p class="text-center text-sm" style="color:var(--text-muted)">New here? <a href="#register" class="font-bold" style="color:var(--primary)">Create an account</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REGISTER VIEW -->
+<section id="registerView" class="view">
+  <div class="min-h-[80vh] flex items-center justify-center px-4 py-16">
+    <div class="w-full max-w-md">
+      <div class="text-center mb-8">
+        <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center mx-auto mb-4 shadow-lg"><i class="fas fa-user-plus text-white text-xl"></i></div>
+        <h2 class="text-3xl font-black tracking-tight" style="font-family:'Outfit'">Create account</h2>
+        <p class="text-sm mt-2" style="color:var(--text-muted)">Join MarketSpot and start selling today</p>
+      </div>
+      <div class="card-flat">
+        <div class="space-y-4">
+          <div><label class="block text-sm font-semibold mb-2">Full Name</label><input type="text" id="regName" class="input-field" placeholder="Your full name"></div>
+          <div><label class="block text-sm font-semibold mb-2">Email</label><input type="email" id="regEmail" class="input-field" placeholder="you@example.com"></div>
+          <div><label class="block text-sm font-semibold mb-2">Phone</label><input type="tel" id="regPhone" class="input-field" placeholder="+94 7X XXX XXXX"></div>
+          <div><label class="block text-sm font-semibold mb-2">Password</label><input type="password" id="regPassword" class="input-field" placeholder="Min 6 characters"></div>
+          <div><label class="block text-sm font-semibold mb-2">Confirm Password</label><input type="password" id="regConfirm" class="input-field" placeholder="Repeat password"></div>
+          <button class="btn-primary w-full py-3 text-base" onclick="handleRegister()">Create Account</button>
+          <p class="text-center text-sm" style="color:var(--text-muted)">Already have an account? <a href="#login" class="font-bold" style="color:var(--primary)">Sign in</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROFILE VIEW -->
+<section id="profileView" class="view"><div class="max-w-5xl mx-auto px-4 sm:px-6 py-12" id="profileContent"></div></section>
+
+<!-- POST AD VIEW -->
+<section id="postAdView" class="view">
+  <div class="max-w-3xl mx-auto px-4 sm:px-6 py-12">
+    <div class="mb-10"><p class="text-xs font-bold tracking-widest uppercase mb-2" style="color:var(--accent)">Sell it fast</p><h2 class="text-3xl md:text-4xl section-title">Post Your Ad</h2><p class="mt-2" style="color:var(--text-muted)">Your ad goes live after payment verification.</p></div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+      <div class="card-flat cursor-pointer transition-all" id="typeStandard" onclick="selectAdType('standard')" style="border-color:var(--primary);border-width:2px">
+        <div class="flex items-center justify-between mb-4"><span class="badge badge-standard"><i class="fas fa-tag mr-1"></i>Standard</span><span class="text-2xl font-black" style="font-family:'Outfit';color:var(--primary)">Rs 500</span></div>
+        <ul class="text-sm space-y-2.5" style="color:var(--text-muted)"><li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>Unlimited days listing</li><li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>Unlimited photos</li><li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>Category placement</li></ul>
+      </div>
+      <div class="card-flat cursor-pointer transition-all" id="typePremium" onclick="selectAdType('premium')" style="border-color:var(--border);border-width:2px">
+        <div class="flex items-center justify-between mb-4"><span class="badge badge-premium"><i class="fas fa-crown mr-1"></i>Premium</span><span class="text-2xl font-black" style="font-family:'Outfit';color:var(--accent)">Rs 1,000</span></div>
+        <ul class="text-sm space-y-2.5" style="color:var(--text-muted)"><li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>Unlimited days listing</li><li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>Unlimited photos</li><li class="flex items-center gap-2"><i class="fas fa-check-circle text-green-500"></i>Category placement</li><li class="flex items-center gap-2"><i class="fas fa-star text-amber-500"></i>Top of category for 5 days</li></ul>
+      </div>
+    </div>
+    <div class="card-flat mb-8" style="border-left:4px solid var(--accent);background:linear-gradient(135deg,#FFFBEB,#FEF3C7)">
+      <h3 class="font-bold mb-3 flex items-center gap-2" style="font-family:'Outfit'"><i class="fas fa-university" style="color:var(--accent)"></i>Payment Instructions</h3>
+      <div id="postAdBankDetails" class="text-sm space-y-1.5"><p class="text-gray-400">Loading bank details...</p></div>
+      <div class="mt-4 p-3 rounded-xl bg-red-50 border border-red-100"><p class="text-xs font-bold" style="color:var(--danger)"><i class="fas fa-exclamation-circle mr-1"></i>Transfer the exact amount and upload the receipt below.</p></div>
+    </div>
+    <div class="space-y-5">
+      <div><label class="block text-sm font-semibold mb-2">Ad Title <span class="text-red-400">*</span></label><input type="text" id="adTitle" class="input-field" placeholder="e.g. Toyota Corolla 2019"></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div><label class="block text-sm font-semibold mb-2">Category <span class="text-red-400">*</span></label><select id="adCategory" class="input-field"><option value="">Select category</option><option value="Vehicles">Vehicles</option><option value="Electronics">Electronics</option><option value="Property">Property</option><option value="Jobs">Jobs</option><option value="Services">Services</option><option value="Fashion">Fashion & Beauty</option><option value="Home & Garden">Home & Garden</option><option value="Animals">Animals</option><option value="Education">Education</option><option value="Other">Other</option></select></div>
+        <div><label class="block text-sm font-semibold mb-2">Price (Rs) <span class="text-red-400">*</span></label><input type="number" id="adPrice" class="input-field" placeholder="e.g. 2500000"></div>
+      </div>
+      <div><label class="block text-sm font-semibold mb-2">Location <span class="text-red-400">*</span></label><input type="text" id="adLocation" class="input-field" placeholder="e.g. Colombo"></div>
+      <div><label class="block text-sm font-semibold mb-2">Description <span class="text-red-400">*</span></label><textarea id="adDescription" class="input-field" placeholder="Describe your item in detail..."></textarea></div>
+      <div><label class="block text-sm font-semibold mb-2">Photos</label><div class="file-upload-area" onclick="document.getElementById('adImages').click()"><div class="w-14 h-14 rounded-2xl bg-green-50 flex items-center justify-center mx-auto mb-3"><i class="fas fa-cloud-upload-alt text-2xl" style="color:var(--primary)"></i></div><p class="font-semibold text-sm">Click to upload photos</p><p class="text-xs mt-1" style="color:var(--text-muted)">JPG, PNG up to 5MB each</p></div><input type="file" id="adImages" class="hidden" multiple accept="image/*" onchange="previewAdImages(this)"><div id="adImagePreviews" class="flex flex-wrap gap-3 mt-4"></div></div>
+      <div><label class="block text-sm font-semibold mb-2">Payment Receipt <span class="text-red-400">*</span></label><div class="file-upload-area" onclick="document.getElementById('adReceipt').click()"><div class="w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center mx-auto mb-3"><i class="fas fa-receipt text-2xl" style="color:var(--accent)"></i></div><p class="font-semibold text-sm">Upload your payment receipt</p><p class="text-xs mt-1" style="color:var(--text-muted)">JPG, PNG, PDF up to 5MB</p></div><input type="file" id="adReceipt" class="hidden" accept="image/*,.pdf" onchange="previewReceipt(this)"><div id="receiptPreview" class="mt-4"></div></div>
+      <button class="btn-primary w-full py-3.5 text-base" onclick="handlePostAd()"><i class="fas fa-paper-plane mr-2"></i>Submit Ad for Review</button>
+    </div>
+  </div>
+</section>
+
+<!-- ADMIN VIEW -->
+<section id="adminView" class="view">
+  <div class="flex flex-col md:flex-row">
+    <div class="admin-sidebar">
+      <div class="sidebar-logo"><div class="flex items-center gap-2.5"><div class="w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br from-gold-400 to-gold-600 shadow-md"><i class="fas fa-shield-alt text-white text-sm"></i></div><div><span class="font-bold text-base text-white" style="font-family:'Outfit'">Admin Panel</span><p class="text-[10px] text-white/40 font-medium">MarketSpot</p></div></div></div>
+      <a href="javascript:void(0)" onclick="showAdminTab('dashboard')" class="active" data-admin-nav><i class="fas fa-chart-pie"></i>Dashboard</a>
+      <a href="javascript:void(0)" onclick="showAdminTab('pending')" data-admin-nav><i class="fas fa-clock"></i>Pending Ads</a>
+      <a href="javascript:void(0)" onclick="showAdminTab('activeAds')" data-admin-nav><i class="fas fa-check-double"></i>Active Ads</a>
+      <a href="javascript:void(0)" onclick="showAdminTab('users')" data-admin-nav><i class="fas fa-users"></i>All Users</a>
+      <a href="javascript:void(0)" onclick="showAdminTab('bank')" data-admin-nav><i class="fas fa-university"></i>Bank Details</a>
+      <a href="javascript:void(0)" onclick="showAdminTab('settings')" data-admin-nav><i class="fas fa-sliders-h"></i>Settings</a>
+    </div>
+    <div class="flex-1 p-5 md:p-10 min-h-screen bg-gray-50/50" id="adminContent"></div>
+  </div>
+</section>
+
+<!-- MY ADS VIEW -->
+<section id="myAdsView" class="view"><div class="max-w-5xl mx-auto px-4 sm:px-6 py-12" id="myAdsContent"></div></section>
+
+<!-- Delete Modal -->
+<div id="deleteModal" class="modal-overlay" style="display:none">
+  <div class="modal-content">
+    <div class="w-14 h-14 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-5"><i class="fas fa-exclamation-triangle text-2xl text-red-500"></i></div>
+    <h3 class="text-xl font-black text-center mb-2" style="font-family:'Outfit'">Delete Advertisement</h3>
+    <p class="text-center text-sm mb-5" style="color:var(--text-muted)">Are you sure you want to delete this ad?</p>
+    <div class="p-4 rounded-xl mb-6" style="background:#FEF2F2;border:1px solid #FECACA"><p class="text-sm font-bold text-center" style="color:#DC2626"><i class="fas fa-ban mr-1"></i>Payment will NOT be refunded under any circumstances.</p></div>
+    <div class="flex gap-3"><button class="btn-danger flex-1 py-3" id="confirmDeleteBtn">Delete Ad</button><button class="btn-outline flex-1 py-3" onclick="closeDeleteModal()">Cancel</button></div>
+  </div>
+</div>
+
+<!-- Receipt Modal -->
+<div id="receiptModal" class="modal-overlay" style="display:none" onclick="this.style.display='none'">
+  <div class="modal-content" style="max-width:700px" onclick="event.stopPropagation()">
+    <div class="flex justify-between items-center mb-5"><h3 class="text-lg font-bold" style="font-family:'Outfit'">Payment Receipt</h3><button onclick="document.getElementById('receiptModal').style.display='none'" class="w-8 h-8 rounded-lg flex items-center justify-center hover:bg-gray-100"><i class="fas fa-times"></i></button></div>
+    <div id="receiptModalContent"></div>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer class="border-t pt-16 pb-10 px-4" style="background:linear-gradient(180deg,#042F1F,#053F2B)">
+  <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
+    <div><div class="flex items-center gap-2.5 mb-4"><div class="w-9 h-9 rounded-xl flex items-center justify-center bg-gradient-to-br from-gold-400 to-gold-600 shadow-md"><i class="fas fa-store text-white text-sm"></i></div><span class="font-extrabold text-xl text-white" style="font-family:'Outfit'">MarketSpot</span></div><p class="text-sm text-white/40">Sri Lanka's trusted marketplace.</p></div>
+    <div><h4 class="font-bold text-white text-sm mb-4">Categories</h4><div class="space-y-2.5 text-sm text-white/40" id="footerCategories"></div></div>
+    <div><h4 class="font-bold text-white text-sm mb-4">Quick Links</h4><div class="space-y-2.5 text-sm text-white/40"><a href="#home" class="block hover:text-white transition">Home</a><a href="#post-ad" class="block hover:text-white transition">Post an Ad</a><a href="#categories" class="block hover:text-white transition">Browse</a></div></div>
+    <div><h4 class="font-bold text-white text-sm mb-4">Contact</h4><div class="space-y-2.5 text-sm text-white/40"><p><i class="fas fa-envelope mr-2 text-gold-500/50"></i>support@marketspot.lk</p><p><i class="fas fa-phone mr-2 text-gold-500/50"></i>+94 11 234 5678</p></div></div>
+  </div>
+  <div class="max-w-7xl mx-auto pt-8 border-t border-white/8 text-center text-xs text-white/20">&copy; 2025 MarketSpot. All rights reserved.</div>
+</footer>
+
+<script>
+/* ================================================================
+   YOUR FIREBASE CONFIG
+   ================================================================ */
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyB6-4oOZhaYQP0O9yV9qmW7a9lXc8N1qx4",
+  authDomain: "market-766d1.firebaseapp.com",
+  projectId: "market-766d1",
+  storageBucket: "market-766d1.firebasestorage.app",
+  messagingSenderId: "223353917810",
+  appId: "1:223353917810:web:90291991b85ecfef5f4deb",
+  measurementId: "G-96HVFVHT55"
+};
+
+/* ================================================================
+   FIREBASE INIT
+   ================================================================ */
+let app, auth, db, storage;
+let firebaseReady = false;
+
+try {
+  app = firebase.initializeApp(firebaseConfig);
+  auth = firebase.auth();
+  db = firebase.database();
+  storage = firebase.storage();
+  firebaseReady = true;
+  console.log("Firebase initialized successfully");
+} catch (err) {
+  console.error("Firebase init error:", err);
+  document.getElementById('fbStatus').className = 'fb-status err';
+  document.getElementById('fbStatus').innerHTML = '<i class="fas fa-times-circle"></i><span>Firebase Error: ' + err.message + '</span>';
+}
+
+/* ================================================================
+   CONSTANTS & STATE
+   ================================================================ */
+const ADMIN_EMAIL = "mnmjaasim@gmail.com";
+let currentUser = null;
+let currentUserData = null;
+let currentAdType = 'standard';
+let selectedAdImages = [];
+let selectedReceipt = null;
+
+const CATEGORIES = [
+  {id:'Vehicles',icon:'fa-car',label:'Vehicles',color:'#0D8A5C',bg:'#ECFDF5'},
+  {id:'Electronics',icon:'fa-mobile-alt',label:'Electronics',color:'#2563EB',bg:'#EFF6FF'},
+  {id:'Property',icon:'fa-home',label:'Property',color:'#7C3AED',bg:'#F5F3FF'},
+  {id:'Jobs',icon:'fa-briefcase',label:'Jobs',color:'#DC2626',bg:'#FEF2F2'},
+  {id:'Services',icon:'fa-wrench',label:'Services',color:'#D97706',bg:'#FFFBEB'},
+  {id:'Fashion',icon:'fa-tshirt',label:'Fashion & Beauty',color:'#DB2777',bg:'#FDF2F8'},
+  {id:'Home & Garden',icon:'fa-leaf',label:'Home & Garden',color:'#059669',bg:'#ECFDF5'},
+  {id:'Animals',icon:'fa-paw',label:'Animals',color:'#B45309',bg:'#FFFBEB'},
+  {id:'Education',icon:'fa-graduation-cap',label:'Education',color:'#4F46E5',bg:'#EEF2FF'},
+  {id:'Other',icon:'fa-box',label:'Other',color:'#64748B',bg:'#F8FAFC'}
+];
+
+/* ================================================================
+   UTILITIES
+   ================================================================ */
+function showToast(msg,type='info'){
+  const c=document.getElementById('toastContainer'),t=document.createElement('div');
+  const ic={success:'fa-check-circle',error:'fa-exclamation-circle',info:'fa-info-circle'};
+  t.className=`toast toast-${type}`;t.innerHTML=`<i class="fas ${ic[type]||ic.info}"></i><span>${msg}</span>`;
+  c.appendChild(t);setTimeout(()=>{t.style.opacity='0';t.style.transform='translateX(60px)';t.style.transition='all .3s';setTimeout(()=>t.remove(),300)},4000);
+}
+function formatPrice(p){return'Rs '+Number(p).toLocaleString('en-LK')}
+function timeAgo(ts){if(!ts)return'';const d=Date.now()-ts,m=Math.floor(d/60000);if(m<1)return'Just now';if(m<60)return m+'m ago';const h=Math.floor(m/60);if(h<24)return h+'h ago';const dy=Math.floor(h/24);if(dy<30)return dy+'d ago';return new Date(ts).toLocaleDateString()}
+
+function compressImage(file,maxW=800,q=0.7){return new Promise(r=>{const rd=new FileReader();rd.onload=e=>{const img=new Image();img.onload=()=>{const cv=document.createElement('canvas');let w=img.width,h=img.height;if(w>maxW){h=(maxW/w)*h;w=maxW}cv.width=w;cv.height=h;cv.getContext('2d').drawImage(img,0,0,w,h);cv.toBlob(b=>r(b),'image/jpeg',q)};img.src=e.target.result};rd.readAsDataURL(file)})}
+async function uploadFile(file,path){const c=await compressImage(file);const ref=storage.ref().child(path);await ref.put(c);return await ref.getDownloadURL()}
+async function uploadReceiptFile(file,path){const ref=storage.ref().child(path);await ref.put(file);return await ref.getDownloadURL()}
+
+/* ================================================================
+   ROUTING
+   ================================================================ */
+function navigateTo(h){window.location.hash=h}
+function getRoute(){return window.location.hash.slice(1)||'home'}
+function showView(id){document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));const el=document.getElementById(id);if(el)el.classList.add('active');window.scrollTo({top:0,behavior:'smooth'})}
+
+function handleRoute(){
+  const route=getRoute(),parts=route.split('/'),base=parts[0],param=parts[1];
+  if(base==='post-ad'&&!currentUser){showToast('Please sign in','error');navigateTo('login');return}
+  if(base==='profile'&&!currentUser){showToast('Please sign in','error');navigateTo('login');return}
+  if(base==='my-ads'&&!currentUser){showToast('Please sign in','error');navigateTo('login');return}
+  if(base==='admin'&&(!currentUser||currentUser.email!==ADMIN_EMAIL)){showToast('Access denied','error');navigateTo('home');return}
+  switch(base){
+    case'home':showView('homeView');loadHomeData();break;
+    case'categories':showView('categoriesView');renderAllCategories();break;
+    case'category':showView('categoryAdsView');loadCategoryAds(param);break;
+    case'ad':showView('adDetailView');loadAdDetail(param);break;
+    case'search':showView('searchView');performSearch(param);break;
+    case'login':showView('loginView');break;
+    case'register':showView('registerView');break;
+    case'profile':showView('profileView');loadProfile();break;
+    case'post-ad':showView('postAdView');loadBankDetailsForPost();break;
+    case'my-ads':showView('myAdsView');loadMyAds();break;
+    case'admin':showView('adminView');showAdminTab(param||'dashboard');break;
+    default:showView('homeView');loadHomeData();
+  }
+  updateNavActive();
+}
+window.addEventListener('hashchange',handleRoute);
+
+function updateNavActive(){const r=getRoute().split('/')[0];document.querySelectorAll('[data-nav]').forEach(a=>{a.classList.toggle('active',a.getAttribute('href')==='#'+r)})}
+
+/* ================================================================
+   AUTH
+   ================================================================ */
+auth.onAuthStateChanged(async user=>{
+  currentUser=user;
+  if(user){
+    try{const s=await db.ref('users/'+user.uid).once('value');currentUserData=s.val()||{name:user.displayName||'User',email:user.email,phone:'',createdAt:Date.now()}}catch(e){currentUserData={name:user.displayName||'User',email:user.email,phone:''}}
+  }else{currentUserData=null}
+  updateNavAuth();handleRoute();
+});
+
+function updateNavAuth(){
+  const n=document.getElementById('navAuth'),m=document.getElementById('mobileAuth');
+  if(currentUser){
+    const isAdmin=currentUser.email===ADMIN_EMAIL;const av=(currentUserData?.name||'U').charAt(0).toUpperCase();
+    let h=`<a href="#profile" class="hidden md:flex items-center gap-2 text-sm font-semibold hover:text-brand-500 transition" style="color:var(--text-muted)"><div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white text-xs font-bold shadow-sm">${av}</div><span class="hidden lg:inline">${currentUserData?.name||'Profile'}</span></a><a href="#my-ads" class="hidden md:inline text-sm font-semibold hover:text-brand-500 transition" style="color:var(--text-muted)">My Ads</a>`;
+    if(isAdmin)h+=`<a href="#admin/dashboard" class="btn-accent text-xs py-2 px-3"><i class="fas fa-shield-alt mr-1"></i>Admin</a>`;
+    h+=`<button onclick="handleLogout()" class="btn-ghost text-xs">Logout</button>`;
+    n.innerHTML=h;
+    m.innerHTML=`<a href="#profile" class="block py-2 text-sm font-semibold" onclick="closeMobileMenu()">Profile</a><a href="#my-ads" class="block py-2 text-sm font-semibold" onclick="closeMobileMenu()">My Ads</a>${isAdmin?'<a href="#admin/dashboard" class="block py-2 text-sm font-bold" style="color:var(--accent)" onclick="closeMobileMenu()">Admin Panel</a>':''}<button onclick="handleLogout()" class="btn-outline w-full mt-3 text-sm">Logout</button>`;
+  }else{
+    n.innerHTML=`<a href="#login" class="btn-ghost text-sm font-semibold">Sign In</a><a href="#register" class="btn-primary text-xs py-2.5 px-5">Get Started</a>`;
+    m.innerHTML=`<a href="#login" class="block py-2 text-sm font-semibold" onclick="closeMobileMenu()">Sign In</a><a href="#register" class="block py-2 text-sm font-semibold" onclick="closeMobileMenu()">Sign Up</a>`;
+  }
+}
+
+async function handleLogin(){
+  const e=document.getElementById('loginEmail').value.trim(),p=document.getElementById('loginPassword').value;
+  if(!e||!p){showToast('Please fill in all fields','error');return}
+  try{await auth.signInWithEmailAndPassword(e,p);showToast('Welcome back!','success');navigateTo('profile')}
+  catch(er){showToast(er.message,'error')}
+}
+
+async function handleRegister(){
+  const name=document.getElementById('regName').value.trim(),email=document.getElementById('regEmail').value.trim(),phone=document.getElementById('regPhone').value.trim(),pw=document.getElementById('regPassword').value,cpw=document.getElementById('regConfirm').value;
+  if(!name||!email||!pw||!cpw){showToast('Please fill in all fields','error');return}
+  if(pw!==cpw){showToast('Passwords do not match','error');return}
+  if(pw.length<6){showToast('Password must be at least 6 characters','error');return}
+  try{
+    const cred=await auth.createUserWithEmailAndPassword(email,pw);
+    await cred.user.updateProfile({displayName:name});
+    await db.ref('users/'+cred.user.uid).set({name,email,phone,createdAt:Date.now()});
+    db.ref('stats/totalUsers').transaction(c=>(c||0)+1);
+    showToast('Account created! Welcome!','success');navigateTo('profile');
+  }catch(er){showToast(er.message,'error')}
+}
+
+async function handleLogout(){await auth.signOut();currentUser=null;currentUserData=null;showToast('Signed out','info');navigateTo('home')}
+
+/* ================================================================
+   HOME
+   ================================================================ */
+function renderCategoryCards(cid,cats){
+  document.getElementById(cid).innerHTML=cats.map(c=>`<div class="category-card" onclick="navigateTo('category/${c.id}')"><div class="cat-icon" style="background:${c.bg};color:${c.color}"><i class="fas ${c.icon}"></i></div><p class="font-semibold text-sm">${c.label}</p></div>`).join('');
+}
+
+async function loadHomeData(){
+  renderCategoryCards('homeCategories',CATEGORIES);
+  document.getElementById('footerCategories').innerHTML=CATEGORIES.slice(0,5).map(c=>`<a href="#category/${c.id}" class="block hover:text-white transition">${c.label}</a>`).join('');
+  try{
+    const s=await db.ref('ads').orderByChild('createdAt').limitToLast(24).once('value');
+    const ads=[];s.forEach(ch=>{const a=ch.val();if(a.status==='active')ads.unshift({...a,id:ch.key})});
+    renderAdCards('recentAds',ads);
+  }catch(e){document.getElementById('recentAds').innerHTML='<p class="text-gray-400 col-span-full text-center py-16">Unable to load ads. Check Firebase Realtime Database setup.</p>'}
+}
+
+function renderAdCards(cid,ads){
+  const c=document.getElementById(cid);
+  if(!ads.length){c.innerHTML='<div class="col-span-full text-center py-16"><div class="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-4"><i class="fas fa-inbox text-2xl text-gray-300"></i></div><p class="text-gray-400 font-medium">No listings found</p></div>';return}
+  ads.sort((a,b)=>{const aT=a.isTopVisible&&(!a.premiumUntil||a.premiumUntil>Date.now()),bT=b.isTopVisible&&(!b.premiumUntil||b.premiumUntil>Date.now());if(aT&&!bT)return-1;if(!aT&&bT)return 1;if(a.type==='premium'&&b.type!=='premium')return-1;if(a.type!=='premium'&&b.type==='premium')return 1;return(b.createdAt||0)-(a.createdAt||0)});
+  c.innerHTML=ads.map(ad=>{
+    const isTop=ad.isTopVisible&&(!ad.premiumUntil||ad.premiumUntil>Date.now());
+    const img=ad.images&&ad.images.length?ad.images[0]:'https://picsum.photos/seed/'+ad.id+'/400/300.jpg';
+    const catObj=CATEGORIES.find(ct=>ct.id===ad.category);
+    return`<div class="card ad-card ${isTop?'top-ad':''}" onclick="navigateTo('ad/${ad.id}')"><div class="ad-img-wrap"><img src="${img}" alt="${ad.title}" class="ad-img" loading="lazy" onerror="this.src='https://picsum.photos/seed/${ad.id}/400/300.jpg'">${ad.type==='premium'?'<span class="badge badge-premium absolute bottom-3 left-3 text-[10px]"><i class="fas fa-crown mr-1"></i>Premium</span>':''}${catObj?`<span class="absolute top-3 left-3 text-[10px] font-bold px-2.5 py-1 rounded-lg" style="background:${catObj.bg};color:${catObj.color}">${catObj.label}</span>`:''}</div><div class="ad-body"><p class="ad-price">${formatPrice(ad.price)}</p><p class="ad-title">${ad.title}</p><div class="ad-meta"><span><i class="fas fa-map-marker-alt mr-1"></i>${ad.location||'Sri Lanka'}</span><span>${timeAgo(ad.createdAt)}</span></div></div></div>`
+  }).join('');
+}
+
+function renderAllCategories(){renderCategoryCards('allCategories',CATEGORIES)}
+
+/* ================================================================
+   CATEGORY ADS
+   ================================================================ */
+async function loadCategoryAds(cat){
+  const co=CATEGORIES.find(c=>c.id===cat);document.getElementById('categoryTitle').textContent=co?co.label:cat;
+  try{const s=await db.ref('ads').orderByChild('category').equalTo(cat).once('value');const ads=[];s.forEach(ch=>{const a=ch.val();if(a.status==='active')ads.push({...a,id:ch.key})});document.getElementById('noCategoryAds').classList.toggle('hidden',ads.length>0);renderAdCards('categoryAdsList',ads)}
+  catch(e){showToast('Error loading ads','error')}
+}
+
+/* ================================================================
+   AD DETAIL
+   ================================================================ */
+async function loadAdDetail(adId){
+  try{
+    const s=await db.ref('ads/'+adId).once('value');const ad=s.val();
+    if(!ad){document.getElementById('adDetailContent').innerHTML='<p class="text-center py-20 text-gray-400">Ad not found</p>';return}
+    db.ref('ads/'+adId+'/views').transaction(v=>(v||0)+1);
+    const imgs=ad.images&&ad.images.length?ad.images:['https://picsum.photos/seed/'+adId+'/800/600.jpg'];
+    const isTop=ad.isTopVisible&&(!ad.premiumUntil||ad.premiumUntil>Date.now());
+    document.getElementById('adDetailContent').innerHTML=`
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-8">
+        <div class="lg:col-span-3"><img src="${imgs[0]}" class="gallery-main" id="mainGalleryImg" alt="${ad.title}" onerror="this.src='https://picsum.photos/seed/${adId}/800/600.jpg'">${imgs.length>1?`<div class="flex gap-3 mt-4 overflow-x-auto pb-2">${imgs.map((img,i)=>`<img src="${img}" class="gallery-thumb ${i===0?'active':''}" onclick="changeGalleryImg(this,'${img}')" alt="Photo ${i+1}">`).join('')}</div>`:''}</div>
+        <div class="lg:col-span-2">
+          <div class="flex flex-wrap items-center gap-2 mb-4">${ad.type==='premium'?'<span class="badge badge-premium"><i class="fas fa-crown mr-1"></i>Premium</span>':'<span class="badge badge-standard">Standard</span>'}${isTop?'<span class="badge badge-top"><i class="fas fa-star mr-1"></i>Top Ad</span>':''}</div>
+          <h1 class="text-2xl md:text-3xl font-black mb-3 leading-tight" style="font-family:'Outfit'">${ad.title}</h1>
+          <p class="text-3xl font-black mb-6" style="font-family:'Outfit';color:var(--primary)">${formatPrice(ad.price)}</p>
+          <div class="space-y-3 mb-8 text-sm" style="color:var(--text-muted)"><p class="flex items-center gap-3"><i class="fas fa-map-marker-alt w-4" style="color:var(--primary)"></i>${ad.location||'Sri Lanka'}</p><p class="flex items-center gap-3"><i class="fas fa-clock w-4" style="color:var(--primary)"></i>Posted ${timeAgo(ad.createdAt)}</p><p class="flex items-center gap-3"><i class="fas fa-eye w-4" style="color:var(--primary)"></i>${ad.views||0} views</p></div>
+          <div class="card-flat mb-6" style="background:#F8FAFC"><h3 class="font-bold text-sm mb-3 flex items-center gap-2"><i class="fas fa-user-circle" style="color:var(--primary)"></i>Seller</h3><div class="flex items-center gap-3"><div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white text-sm font-bold">${(ad.userName||'S').charAt(0)}</div><div><p class="font-semibold text-sm">${ad.userName||'Seller'}</p>${ad.userPhone?`<p class="text-xs" style="color:var(--text-muted)"><i class="fas fa-phone mr-1"></i>${ad.userPhone}</p>`:''}</div></div></div>
+          <div><h3 class="font-bold text-sm mb-3">Description</h3><p class="text-sm leading-relaxed" style="color:var(--text-muted)">${ad.description||'No description provided.'}</p></div>
+        </div>
+      </div>`;
+  }catch(e){showToast('Error loading details','error')}
+}
+function changeGalleryImg(thumb,src){document.getElementById('mainGalleryImg').src=src;document.querySelectorAll('.gallery-thumb').forEach(t=>t.classList.remove('active'));thumb.classList.add('active')}
+
+/* ================================================================
+   SEARCH
+   ================================================================ */
+function handleSearch(){const q=document.getElementById('heroSearch').value.trim();if(q)navigateTo('search/'+encodeURIComponent(q))}
+async function performSearch(query){
+  if(!query)return;document.getElementById('searchTitle').innerHTML=`Results for "<span style="color:var(--primary)">${decodeURIComponent(query)}</span>"`;
+  try{const s=await db.ref('ads').once('value');const ads=[],q=query.toLowerCase();s.forEach(ch=>{const a=ch.val();if(a.status==='active'){const t=(a.title||'').toLowerCase(),d=(a.description||'').toLowerCase(),c=(a.category||'').toLowerCase();if(t.includes(q)||d.includes(q)||c.includes(q))ads.push({...a,id:ch.key})}});document.getElementById('noSearchResults').classList.toggle('hidden',ads.length>0);renderAdCards('searchResults',ads)}
+  catch(e){showToast('Search error','error')}
+}
+
+/* ================================================================
+   POST AD
+   ================================================================ */
+function selectAdType(type){currentAdType=type;const std=document.getElementById('typeStandard'),prm=document.getElementById('typePremium');if(type==='standard'){std.style.borderColor='var(--primary)';prm.style.borderColor='var(--border)'}else{prm.style.borderColor='var(--accent)';std.style.borderColor='var(--border)'}}
+
+async function loadBankDetailsForPost(){
+  try{const s=await db.ref('bankDetails').once('value');const b=s.val();const c=document.getElementById('postAdBankDetails');
+  if(b&&b.bankName){c.innerHTML=`<p><strong>Bank:</strong> ${b.bankName}</p><p><strong>Account Name:</strong> ${b.accountName}</p><p><strong>Account Number:</strong> ${b.accountNumber}</p>${b.branch?'<p><strong>Branch:</strong> '+b.branch+'</p>':''}${b.instructions?'<p class="mt-2"><strong>Instructions:</strong> '+b.instructions+'</p>':''}<p class="mt-3 font-black text-lg" style="color:var(--primary)">Amount: ${currentAdType==='premium'?'Rs 1,000':'Rs 500'}</p>`}
+  else{c.innerHTML='<p class="text-gray-400">Bank details not yet configured by admin. Please contact support.</p>'}}
+  catch(e){document.getElementById('postAdBankDetails').innerHTML='<p class="text-gray-400">Could not load bank details.</p>'}
+}
+
+function previewAdImages(input){selectedAdImages=Array.from(input.files);const c=document.getElementById('adImagePreviews');c.innerHTML='';selectedAdImages.forEach((f,i)=>{const r=new FileReader();r.onload=e=>{c.innerHTML+=`<div class="relative"><img src="${e.target.result}" class="img-preview"></div>`};r.readAsDataURL(f)})}
+
+function previewReceipt(input){selectedReceipt=input.files[0];const c=document.getElementById('receiptPreview');if(selectedReceipt){if(selectedReceipt.type.startsWith('image/')){const r=new FileReader();r.onload=e=>{c.innerHTML=`<div class="inline-flex items-center gap-3 p-2 rounded-xl border" style="border-color:var(--border)"><img src="${e.target.result}" class="img-preview"><div><p class="text-sm font-semibold">${selectedReceipt.name}</p><p class="text-xs" style="color:var(--text-muted)">${(selectedReceipt.size/1024).toFixed(0)} KB</p></div></div>`};r.readAsDataURL(selectedReceipt)}else{c.innerHTML=`<div class="inline-flex items-center gap-3 p-3 rounded-xl border" style="border-color:var(--border)"><i class="fas fa-file-pdf text-2xl text-red-400"></i><div><p class="text-sm font-semibold">${selectedReceipt.name}</p></div></div>`}}}
+
+async function handlePostAd(){
+  if(!currentUser){showToast('Please sign in','error');navigateTo('login');return}
+  const title=document.getElementById('adTitle').value.trim(),category=document.getElementById('adCategory').value,price=document.getElementById('adPrice').value.trim(),location=document.getElementById('adLocation').value.trim(),description=document.getElementById('adDescription').value.trim();
+  if(!title||!category||!price||!location||!description){showToast('Please fill in all required fields','error');return}
+  if(!selectedReceipt){showToast('Please upload your payment receipt','error');return}
+  showToast('Uploading your ad... Please wait','info');
+  try{
+    const imageUrls=[];for(let i=0;i<selectedAdImages.length;i++){const url=await uploadFile(selectedAdImages[i],'ads/'+currentUser.uid+'/'+Date.now()+'_'+i);imageUrls.push(url)}
+    const receiptUrl=await uploadReceiptFile(selectedReceipt,'receipts/'+currentUser.uid+'/'+Date.now());
+    const adRef=db.ref('ads').push();
+    await adRef.set({title,category,price:Number(price),location,description,images:imageUrls,receiptURL:receiptUrl,userId:currentUser.uid,userName:currentUserData?.name||currentUser.displayName||'User',userEmail:currentUser.email,userPhone:currentUserData?.phone||'',type:currentAdType,status:'pending',isTopVisible:false,premiumUntil:null,createdAt:Date.now(),views:0});
+    db.ref('stats/totalAds').transaction(c=>(c||0)+1);
+    document.getElementById('adTitle').value='';document.getElementById('adCategory').value='';document.getElementById('adPrice').value='';document.getElementById('adLocation').value='';document.getElementById('adDescription').value='';document.getElementById('adImages').value='';document.getElementById('adReceipt').value='';document.getElementById('adImagePreviews').innerHTML='';document.getElementById('receiptPreview').innerHTML='';selectedAdImages=[];selectedReceipt=null;
+    showToast('Ad submitted! Waiting for admin approval.','success');navigateTo('my-ads');
+  }catch(e){showToast('Error: '+e.message,'error')}
+}
+
+/* ================================================================
+   PROFILE
+   ================================================================ */
+async function loadProfile(){
+  if(!currentUser)return;const c=document.getElementById('profileContent');
+  const s=await db.ref('users/'+currentUser.uid).once('value');const u=s.val()||{};
+  const as=await db.ref('ads').orderByChild('userId').equalTo(currentUser.uid).once('value');
+  let total=0,active=0,pending=0;as.forEach(ch=>{total++;if(ch.val().status==='active')active++;if(ch.val().status==='pending')pending++});
+  const av=(u.name||'U').charAt(0).toUpperCase();
+  c.innerHTML=`
+    <div class="card-flat mb-8" style="background:linear-gradient(135deg,var(--primary-dark),var(--primary));border:none;color:#fff"><div class="flex items-center gap-5"><div class="w-20 h-20 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center text-3xl font-black border-2 border-white/20">${av}</div><div><h2 class="text-2xl font-black" style="font-family:'Outfit'">${u.name||'User'}</h2><p class="text-sm text-white/60"><i class="fas fa-envelope mr-1.5"></i>${u.email||''}</p>${u.phone?`<p class="text-sm text-white/60"><i class="fas fa-phone mr-1.5"></i>${u.phone}</p>`:''}</div></div></div>
+    <div class="grid grid-cols-3 gap-4 mb-8"><div class="card-flat text-center py-6"><p class="stat-num" style="color:var(--primary)">${total}</p><p class="text-xs font-semibold mt-1" style="color:var(--text-muted)">Total Ads</p></div><div class="card-flat text-center py-6"><p class="stat-num" style="color:#059669">${active}</p><p class="text-xs font-semibold mt-1" style="color:var(--text-muted)">Active</p></div><div class="card-flat text-center py-6"><p class="stat-num" style="color:var(--accent)">${pending}</p><p class="text-xs font-semibold mt-1" style="color:var(--text-muted)">Pending</p></div></div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="card-flat"><h3 class="font-bold mb-4 flex items-center gap-2" style="font-family:'Outfit'"><i class="fas fa-pen" style="color:var(--primary)"></i>Edit Profile</h3><div class="space-y-4"><div><label class="block text-xs font-semibold mb-1.5">Full Name</label><input type="text" id="editName" class="input-field" value="${u.name||''}"></div><div><label class="block text-xs font-semibold mb-1.5">Phone</label><input type="tel" id="editPhone" class="input-field" value="${u.phone||''}"></div><button class="btn-primary" onclick="saveProfile()">Save Changes</button></div></div>
+      <div class="card-flat flex flex-col items-center justify-center text-center cursor-pointer hover:border-brand-500 transition-all" onclick="navigateTo('post-ad')" style="border:2px dashed var(--border)"><div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center mb-4 shadow-lg"><i class="fas fa-plus text-white text-2xl"></i></div><p class="font-bold">Post a New Ad</p><p class="text-xs mt-1" style="color:var(--text-muted)">Start selling today</p></div>
+    </div>`;
+}
+async function saveProfile(){const name=document.getElementById('editName').value.trim(),phone=document.getElementById('editPhone').value.trim();if(!name){showToast('Name is required','error');return}try{await db.ref('users/'+currentUser.uid).update({name,phone});await currentUser.updateProfile({displayName:name});currentUserData={...currentUserData,name,phone};showToast('Profile updated!','success');loadProfile();updateNavAuth()}catch(e){showToast('Error updating profile','error')}}
+
+/* ================================================================
+   MY ADS
+   ================================================================ */
+async function loadMyAds(){
+  if(!currentUser)return;const c=document.getElementById('myAdsContent');
+  try{const s=await db.ref('ads').orderByChild('userId').equalTo(currentUser.uid).once('value');const ads=[];s.forEach(ch=>{ads.push({...ch.val(),id:ch.key})});ads.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  if(!ads.length){c.innerHTML=`<div class="text-center py-24"><div class="w-20 h-20 rounded-2xl bg-gray-100 flex items-center justify-center mx-auto mb-5"><i class="fas fa-clipboard-list text-3xl text-gray-300"></i></div><p class="text-lg font-semibold text-gray-400 mb-4">No ads posted yet</p><a href="#post-ad" class="btn-primary">Post Your First Ad</a></div>`;return}
+  c.innerHTML=`<div class="flex items-center justify-between mb-8"><div><p class="text-xs font-bold tracking-widest uppercase mb-1" style="color:var(--accent)">Your Listings</p><h2 class="text-2xl md:text-3xl section-title">My Advertisements</h2></div><a href="#post-ad" class="btn-primary"><i class="fas fa-plus mr-2"></i>Post Ad</a></div><div class="space-y-4">${ads.map(ad=>{const img=ad.images&&ad.images.length?ad.images[0]:'https://picsum.photos/seed/'+ad.id+'/200/200.jpg';const sb=ad.status==='active'?'badge-active':ad.status==='pending'?'badge-pending':'badge-rejected';return`<div class="card-flat flex items-center gap-5"><img src="${img}" class="w-20 h-20 rounded-xl object-cover flex-shrink-0" alt="${ad.title}" onerror="this.src='https://picsum.photos/seed/${ad.id}/200/200.jpg'"><div class="flex-1 min-w-0"><p class="font-bold truncate">${ad.title}</p><p class="text-sm font-bold" style="color:var(--primary)">${formatPrice(ad.price)}</p><div class="flex items-center gap-2 mt-1.5"><span class="badge ${sb}">${ad.status}</span><span class="badge ${ad.type==='premium'?'badge-premium':'badge-standard'}">${ad.type==='premium'?'Premium':'Standard'}</span></div></div><div class="flex gap-2 flex-shrink-0"><a href="#ad/${ad.id}" class="btn-outline text-xs py-2 px-3">View</a><button class="btn-danger text-xs py-2 px-3" onclick="confirmDeleteAd('${ad.id}')"><i class="fas fa-trash-alt"></i></button></div></div>`}).join('')}</div>`}
+  catch(e){c.innerHTML='<p class="text-center py-10 text-red-500">Error loading ads</p>'}
+}
+
+/* ================================================================
+   DELETE AD
+   ================================================================ */
+function confirmDeleteAd(adId){document.getElementById('deleteModal').style.display='flex';document.getElementById('confirmDeleteBtn').onclick=async()=>{await deleteAd(adId);closeDeleteModal()}}
+function closeDeleteModal(){document.getElementById('deleteModal').style.display='none'}
+async function deleteAd(adId){try{await db.ref('ads/'+adId).update({status:'deleted'});db.ref('stats/totalAds').transaction(c=>Math.max(0,(c||1)-1));showToast('Ad deleted. Payment will not be refunded.','info');handleRoute()}catch(e){showToast('Error deleting ad','error')}}
+
+/* ================================================================
+   ADMIN PANEL
+   ================================================================ */
+function showAdminTab(tab){
+  document.querySelectorAll('[data-admin-nav]').forEach(a=>a.classList.remove('active'));
+  document.querySelectorAll('[data-admin-nav]').forEach(a=>{const oc=a.getAttribute('onclick')||'';if(oc.includes("'"+tab+"'"))a.classList.add('active')});
+  const c=document.getElementById('adminContent');
+  switch(tab){case'dashboard':renderAdminDashboard(c);break;case'pending':renderAdminPending(c);break;case'activeAds':renderAdminActive(c);break;case'users':renderAdminUsers(c);break;case'bank':renderAdminBank(c);break;case'settings':renderAdminSettings(c);break;default:renderAdminDashboard(c)}
+}
+
+async function renderAdminDashboard(c){
+  try{const as=await db.ref('ads').once('value');let total=0,active=0,pending=0,premium=0;as.forEach(ch=>{const a=ch.val();if(a.status!=='deleted')total++;if(a.status==='active')active++;if(a.status==='pending')pending++;if(a.type==='premium'&&a.status==='active')premium++});
+  const us=await db.ref('users').once('value');let totalUsers=0;us.forEach(()=>totalUsers++);
+  c.innerHTML=`<h2 class="text-2xl font-black mb-8" style="font-family:'Outfit'">Dashboard Overview</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+      <div class="card-flat relative overflow-hidden"><div class="absolute -top-4 -right-4 w-16 h-16 rounded-2xl bg-green-50 flex items-center justify-center"><i class="fas fa-clipboard-list text-xl" style="color:var(--primary)"></i></div><p class="text-xs font-semibold mb-1" style="color:var(--text-muted)">Total Ads</p><p class="stat-num">${total}</p></div>
+      <div class="card-flat relative overflow-hidden"><div class="absolute -top-4 -right-4 w-16 h-16 rounded-2xl bg-green-50 flex items-center justify-center"><i class="fas fa-check-circle text-xl text-green-500"></i></div><p class="text-xs font-semibold mb-1" style="color:var(--text-muted)">Active Ads</p><p class="stat-num" style="color:#059669">${active}</p></div>
+      <div class="card-flat relative overflow-hidden"><div class="absolute -top-4 -right-4 w-16 h-16 rounded-2xl bg-amber-50 flex items-center justify-center"><i class="fas fa-clock text-xl text-amber-500"></i></div><p class="text-xs font-semibold mb-1" style="color:var(--text-muted)">Pending Review</p><p class="stat-num" style="color:var(--accent)">${pending}</p></div>
+      <div class="card-flat relative overflow-hidden"><div class="absolute -top-4 -right-4 w-16 h-16 rounded-2xl bg-indigo-50 flex items-center justify-center"><i class="fas fa-users text-xl text-indigo-500"></i></div><p class="text-xs font-semibold mb-1" style="color:var(--text-muted)">Total Users</p><p class="stat-num" style="color:#4F46E5">${totalUsers}</p></div>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="card-flat"><p class="text-xs font-semibold mb-1" style="color:var(--text-muted)">Premium Ads</p><p class="stat-num" style="color:var(--accent)">${premium}</p></div>
+      <div class="card-flat"><p class="text-xs font-semibold mb-1" style="color:var(--text-muted)">Estimated Revenue</p><p class="stat-num">Rs ${(active*500+premium*500).toLocaleString()}</p></div>
+    </div>`;
+  }catch(e){c.innerHTML='<p class="text-red-500">Error loading dashboard</p>'}
+}
+
+async function renderAdminPending(c){
+  try{const s=await db.ref('ads').orderByChild('status').equalTo('pending').once('value');const ads=[];s.forEach(ch=>{ads.push({...ch.val(),id:ch.key})});ads.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0));
+  c.innerHTML=`<h2 class="text-2xl font-black mb-2" style="font-family:'Outfit'">Pending Review</h2><p class="text-sm mb-8" style="color:var(--text-muted)">${ads.length} ad(s) waiting</p>
+  ${!ads.length?'<div class="text-center py-20"><div class="w-20 h-20 rounded-2xl bg-green-50 flex items-center justify-center mx-auto mb-4"><i class="fas fa-check-circle text-3xl text-green-300"></i></div><p class="text-gray-400 font-medium">All caught up!</p></div>':''}
+  <div class="space-y-4">${ads.map(ad=>`<div class="card-flat" style="border-left:4px solid var(--accent)"><div class="flex flex-col md:flex-row gap-5"><div class="flex-1"><div class="flex flex-wrap items-center gap-2 mb-3"><span class="badge badge-pending"><i class="fas fa-clock mr-1"></i>Pending</span><span class="badge ${ad.type==='premium'?'badge-premium':'badge-standard'}">${ad.type==='premium'?'Premium — Rs 1,000':'Standard — Rs 500'}</span></div><h3 class="font-bold text-lg">${ad.title}</h3><p class="text-sm mt-1" style="color:var(--text-muted)">${ad.category} · ${ad.location} · ${formatPrice(ad.price)}</p><p class="text-sm mt-2" style="color:var(--text-muted)">${(ad.description||'').substring(0,180)}</p><p class="text-xs mt-3" style="color:var(--text-muted)"><i class="fas fa-user mr-1"></i>${ad.userName} · ${ad.userEmail} · ${timeAgo(ad.createdAt)}</p></div><div class="flex flex-row md:flex-col gap-2 md:w-48"><button class="btn-accent text-xs flex-1 md:flex-none" onclick="viewReceipt('${ad.id}')"><i class="fas fa-receipt mr-1"></i>Receipt</button><button class="btn-primary text-xs flex-1 md:flex-none" onclick="approveAd('${ad.id}')"><i class="fas fa-check mr-1"></i>Approve</button><button class="btn-danger text-xs flex-1 md:flex-none" onclick="rejectAd('${ad.id}')"><i class="fas fa-times mr-1"></i>Reject</button></div></div></div>`).join('')}</div>`;
+  }catch(e){c.innerHTML='<p class="text-red-500">Error</p>'}
+}
+
+async function viewReceipt(adId){
+  try{const s=await db.ref('ads/'+adId).once('value');const ad=s.val();if(!ad||!ad.receiptURL){showToast('No receipt','error');return}
+  document.getElementById('receiptModalContent').innerHTML=`<div class="card-flat mb-4" style="background:#F8FAFC"><p class="text-sm"><strong>Ad:</strong> ${ad.title}</p><p class="text-sm"><strong>Type:</strong> ${ad.type==='premium'?'Premium (Rs 1,000)':'Standard (Rs 500)'}</p><p class="text-sm"><strong>By:</strong> ${ad.userName} (${ad.userEmail})</p></div>${ad.receiptURL.includes('.pdf')?`<a href="${ad.receiptURL}" target="_blank" class="btn-primary inline-flex items-center"><i class="fas fa-file-pdf mr-2"></i>Open PDF</a>`:`<img src="${ad.receiptURL}" style="max-width:100%;border-radius:12px" alt="Receipt">`}`;
+  document.getElementById('receiptModal').style.display='flex'}catch(e){showToast('Error','error')}
+}
+
+async function approveAd(adId){
+  try{const ss=await db.ref('settings').once('value');const st=ss.val()||{};const dur=st.adDurationDays||365;
+  const s=await db.ref('ads/'+adId).once('value');const ad=s.val();
+  const up={status:'active',expiresAt:Date.now()+(dur*86400000)};
+  if(ad&&ad.type==='premium'){up.isTopVisible=true;up.premiumUntil=Date.now()+432000000}
+  await db.ref('ads/'+adId).update(up);showToast('Ad approved!','success');showAdminTab('pending');
+  }catch(e){showToast('Error','error')}
+}
+
+async function rejectAd(adId){try{await db.ref('ads/'+adId).update({status:'rejected'});showToast('Rejected','info');showAdminTab('pending')}catch(e){showToast('Error','error')}}
+
+async function renderAdminActive(c){
+  try{const s=await db.ref('ads').orderByChild('status').equalTo('active').once('value');const ads=[];s.forEach(ch=>{ads.push({...ch.val(),id:ch.key})});ads.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  c.innerHTML=`<h2 class="text-2xl font-black mb-8" style="font-family:'Outfit'">Active Ads (${ads.length})</h2><div class="space-y-4">${ads.map(ad=>{const isTop=ad.isTopVisible&&(!ad.premiumUntil||ad.premiumUntil>Date.now());return`<div class="card-flat" style="${isTop?'border-left:4px solid var(--accent)':''}"><div class="flex flex-col md:flex-row gap-4"><div class="flex-1"><div class="flex flex-wrap items-center gap-2 mb-2"><span class="badge badge-active">Active</span><span class="badge ${ad.type==='premium'?'badge-premium':'badge-standard'}">${ad.type==='premium'?'Premium':'Standard'}</span>${isTop?'<span class="badge badge-top"><i class="fas fa-star mr-1"></i>Top</span>':''}${ad.premiumUntil&&ad.premiumUntil<Date.now()?'<span class="badge badge-pending">Top Expired</span>':''}</div><h3 class="font-bold">${ad.title}</h3><p class="text-sm" style="color:var(--text-muted)">${ad.category} · ${ad.location} · ${formatPrice(ad.price)}</p><p class="text-xs mt-1" style="color:var(--text-muted)">By ${ad.userName} · ${ad.views||0} views</p></div><div class="flex flex-row md:flex-col gap-2 md:w-52">${!isTop?`<button class="btn-accent text-xs flex-1 md:flex-none" onclick="setTopAd('${ad.id}')"><i class="fas fa-arrow-up mr-1"></i>Set Top (5d)</button>`:''}<button class="btn-danger text-xs flex-1 md:flex-none" onclick="removeAd('${ad.id}')"><i class="fas fa-trash-alt mr-1"></i>Remove</button></div></div></div>`}).join('')}</div>`;
+  }catch(e){c.innerHTML='<p class="text-red-500">Error</p>'}
+}
+
+async function setTopAd(adId){try{await db.ref('ads/'+adId).update({isTopVisible:true,premiumUntil:Date.now()+432000000});showToast('Set as top for 5 days','success');showAdminTab('activeAds')}catch(e){showToast('Error','error')}}
+async function removeAd(adId){try{await db.ref('ads/'+adId).update({status:'removed'});db.ref('stats/totalAds').transaction(c=>Math.max(0,(c||1)-1));showToast('Removed','info');showAdminTab('activeAds')}catch(e){showToast('Error','error')}}
+
+async function renderAdminUsers(c){
+  try{const s=await db.ref('users').once('value');const users=[];s.forEach(ch=>{users.push({...ch.val(),id:ch.key})});users.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  c.innerHTML=`<h2 class="text-2xl font-black mb-8" style="font-family:'Outfit'">All Users (${users.length})</h2><div class="overflow-x-auto rounded-xl border" style="border-color:var(--border)"><table class="w-full text-sm"><thead><tr style="background:#F8FAFC"><th class="text-left py-3.5 px-5 font-semibold text-xs uppercase tracking-wider" style="color:var(--text-muted)">User</th><th class="text-left py-3.5 px-5 font-semibold text-xs uppercase tracking-wider" style="color:var(--text-muted)">Email</th><th class="text-left py-3.5 px-5 font-semibold text-xs uppercase tracking-wider" style="color:var(--text-muted)">Phone</th><th class="text-left py-3.5 px-5 font-semibold text-xs uppercase tracking-wider" style="color:var(--text-muted)">Joined</th><th class="text-left py-3.5 px-5 font-semibold text-xs uppercase tracking-wider" style="color:var(--text-muted)">Role</th></tr></thead><tbody>${users.map(u=>`<tr class="border-t" style="border-color:var(--border)"><td class="py-3.5 px-5"><div class="flex items-center gap-3"><div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-500 to-brand-700 flex items-center justify-center text-white text-xs font-bold">${(u.name||'U').charAt(0).toUpperCase()}</div><span class="font-semibold">${u.name||'Unknown'}</span></div></td><td class="py-3.5 px-5" style="color:var(--text-muted)">${u.email}</td><td class="py-3.5 px-5" style="color:var(--text-muted)">${u.phone||'—'}</td><td class="py-3.5 px-5" style="color:var(--text-muted)">${u.createdAt?new Date(u.createdAt).toLocaleDateString():'—'}</td><td class="py-3.5 px-5">${u.email===ADMIN_EMAIL?'<span class="badge badge-premium"><i class="fas fa-shield-alt mr-1"></i>Admin</span>':'<span class="badge badge-standard">User</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+  }catch(e){c.innerHTML='<p class="text-red-500">Error</p>'}
+}
+
+async function renderAdminBank(c){
+  try{const s=await db.ref('bankDetails').once('value');const b=s.val()||{};
+  c.innerHTML=`<h2 class="text-2xl font-black mb-8" style="font-family:'Outfit'">Bank Account Details</h2><div class="card-flat max-w-lg"><div class="space-y-4"><div><label class="block text-xs font-semibold mb-1.5">Bank Name *</label><input type="text" id="bankName" class="input-field" value="${b.bankName||''}" placeholder="e.g. Bank of Ceylon"></div><div><label class="block text-xs font-semibold mb-1.5">Account Name *</label><input type="text" id="accountName" class="input-field" value="${b.accountName||''}" placeholder="e.g. MarketSpot Pvt Ltd"></div><div><label class="block text-xs font-semibold mb-1.5">Account Number *</label><input type="text" id="accountNumber" class="input-field" value="${b.accountNumber||''}" placeholder="e.g. 8320-1234-5678"></div><div><label class="block text-xs font-semibold mb-1.5">Branch</label><input type="text" id="bankBranch" class="input-field" value="${b.branch||''}" placeholder="e.g. Colombo Fort"></div><div><label class="block text-xs font-semibold mb-1.5">Instructions</label><textarea id="bankInstructions" class="input-field" placeholder="e.g. Include your email as reference...">${b.instructions||''}</textarea></div><button class="btn-primary" onclick="saveBankDetails()"><i class="fas fa-save mr-2"></i>Save</button></div></div>`;
+  }catch(e){c.innerHTML='<p class="text-red-500">Error</p>'}
+}
+
+async function saveBankDetails(){const d={bankName:document.getElementById('bankName').value.trim(),accountName:document.getElementById('accountName').value.trim(),accountNumber:document.getElementById('accountNumber').value.trim(),branch:document.getElementById('bankBranch').value.trim(),instructions:document.getElementById('bankInstructions').value.trim()};if(!d.bankName||!d.accountName||!d.accountNumber){showToast('Fill required fields','error');return}try{await db.ref('bankDetails').set(d);showToast('Saved!','success')}catch(e){showToast('Error','error')}}
+
+async function renderAdminSettings(c){
+  try{const s=await db.ref('settings').once('value');const st=s.val()||{};
+  c.innerHTML=`<h2 class="text-2xl font-black mb-8" style="font-family:'Outfit'">Settings</h2><div class="card-flat max-w-lg mb-6"><h3 class="font-bold mb-4 flex items-center gap-2"><i class="fas fa-sliders-h" style="color:var(--primary)"></i>General</h3><div class="space-y-4"><div><label class="block text-xs font-semibold mb-1.5">Ad Duration (days)</label><input type="number" id="settingDuration" class="input-field" value="${st.adDurationDays||365}"></div><div><label class="block text-xs font-semibold mb-1.5">Standard Price (Rs)</label><input type="number" id="settingStdPrice" class="input-field" value="${st.standardPrice||500}"></div><div><label class="block text-xs font-semibold mb-1.5">Premium Price (Rs)</label><input type="number" id="settingPrmPrice" class="input-field" value="${st.premiumPrice||1000}"></div><div><label class="block text-xs font-semibold mb-1.5">Premium Top Days</label><input type="number" id="settingTopDays" class="input-field" value="${st.premiumTopDays||5}"></div><button class="btn-primary" onclick="saveSettings()"><i class="fas fa-save mr-2"></i>Save</button></div></div><div class="card-flat max-w-lg" style="border-left:4px solid var(--danger)"><h3 class="font-bold mb-3" style="color:var(--danger)"><i class="fas fa-exclamation-triangle mr-2"></i>Danger Zone</h3><p class="text-sm mb-4" style="color:var(--text-muted)">Reset all ad counts to zero.</p><button class="btn-danger" onclick="resetAdCounts()"><i class="fas fa-redo mr-2"></i>Reset Counts</button></div>`;
+  }catch(e){c.innerHTML='<p class="text-red-500">Error</p>'}
+}
+
+async function saveSettings(){const d={adDurationDays:Number(document.getElementById('settingDuration').value)||365,standardPrice:Number(document.getElementById('settingStdPrice').value)||500,premiumPrice:Number(document.getElementById('settingPrmPrice').value)||1000,premiumTopDays:Number(document.getElementById('settingTopDays').value)||5};try{await db.ref('settings').set(d);showToast('Settings saved!','success')}catch(e){showToast('Error','error')}}
+async function resetAdCounts(){try{await db.ref('stats/totalAds').set(0);showToast('Counts reset','success');showAdminTab('settings')}catch(e){showToast('Error','error')}}
+
+/* ================================================================
+   MOBILE & NAV
+   ================================================================ */
+function toggleMobileMenu(){document.getElementById('mobileMenu').classList.toggle('hidden')}
+function closeMobileMenu(){document.getElementById('mobileMenu').classList.add('hidden')}
+window.addEventListener('scroll',()=>{document.getElementById('mainNav').classList.toggle('scrolled',window.scrollY>10)});
+
+/* ================================================================
+   FIREBASE CONNECTION TEST & INIT
+   ================================================================ */
+function initApp(){
+  if(!firebaseReady){return}
+
+  // Test database connection
+  const connRef = db.ref('.info/connected');
+  connRef.on('value', (snap) => {
+    const statusEl = document.getElementById('fbStatus');
+    if (snap.val() === true) {
+      statusEl.className = 'fb-status ok';
+      statusEl.innerHTML = '<i class="fas fa-check-circle"></i><span>Firebase Connected</span>';
+      setTimeout(() => { statusEl.style.opacity = '0'; statusEl.style.transition = 'opacity .5s'; setTimeout(() => statusEl.style.display = 'none', 500); }, 3000);
+    } else {
+      statusEl.className = 'fb-status err';
+      statusEl.innerHTML = '<i class="fas fa-times-circle"></i><span>Firebase Disconnected</span>';
+    }
+  });
+
+  // Init default data
+  db.ref('stats').once('value',s=>{if(!s.val())db.ref('stats').set({totalAds:0,totalUsers:0})});
+  db.ref('settings').once('value',s=>{if(!s.val())db.ref('settings').set({adDurationDays:365,standardPrice:500,premiumPrice:1000,premiumTopDays:5})});
+  db.ref('bankDetails').once('value',s=>{if(!s.val())db.ref('bankDetails').set({bankName:'',accountName:'',accountNumber:'',branch:'',instructions:''})});
+
+  renderCategoryCards('homeCategories',CATEGORIES);
+  document.getElementById('footerCategories').innerHTML=CATEGORIES.slice(0,5).map(c=>`<a href="#category/${c.id}" class="block hover:text-white transition">${c.label}</a>`).join('');
+  handleRoute();
+}
+
+window.addEventListener('DOMContentLoaded',()=>setTimeout(initApp,300));
+window.addEventListener('hashchange',handleRoute);
+</script>
+</body>
+</html>
